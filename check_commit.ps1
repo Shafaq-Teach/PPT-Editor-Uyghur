@@ -1,0 +1,1 @@
+Get-Process | Sort-Object VirtualMemorySize64 -Descending | Select-Object -First 20 Name, Id, @{N='WS_MB';E={[math]::Round($_.WorkingSet64/1MB)}}, @{N='Commit_MB';E={[math]::Round($_.VirtualMemorySize64/1MB)}} | Format-Table -AutoSize

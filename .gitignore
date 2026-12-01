@@ -1,0 +1,27 @@
+# Build artifacts & binaries
+*.exe
+*.zip
+*.o
+*.crate
+*.bmp
+*.log
+deckcraft-main/target/
+deckcraft-main/target-*/
+deckcraft-main/dist/
+deckcraft-bin/
+DeckCraft-Uyghur-Windows/
+__pycache__/
+test_output/
+
+# Verification screenshots at root
+Verified_*.png
+screenshot_*.png
+photocraft_*.png
+exe_icon_extracted_proof.png
+
+# Unrelated Photo Editor workspace folders
+photocraft-main/
+Photo-Editor-Uyghur-Arabic/
+PhotoCraft-Uyghur-Arabic/
+PhotoCraftData/
+photocraft*

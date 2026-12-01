@@ -1,0 +1,1 @@
+Get-Process | Sort-Object PrivateMemorySize64 -Descending | Select-Object -First 20 Name, Id, @{N='WS_MB';E={[math]::Round($_.WorkingSet64/1MB)}}, @{N='Private_MB';E={[math]::Round($_.PrivateMemorySize64/1MB)}} | Format-Table -AutoSize
