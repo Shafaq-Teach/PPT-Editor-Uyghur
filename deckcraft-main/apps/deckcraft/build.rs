@@ -16,8 +16,8 @@ fn main() {
     res.set_icon("../../assets/app-icon/deckcraft.ico")
         .set("ProductName", "PPT Editor")
         .set("FileDescription", "PPT Editor")
-        .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) the PPT Editor authors. MIT OR Apache-2.0.")
+        .set("CompanyName", "Yuksel Tech Hub")
+        .set("LegalCopyright", "Copyright (c) Yuksel Tech Hub.")
         .set("OriginalFilename", "PPT Editor.exe")
         .set("InternalName", "PPT Editor");
     if let Err(e) = res.compile() {

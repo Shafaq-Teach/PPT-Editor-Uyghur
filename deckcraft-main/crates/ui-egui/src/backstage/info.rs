@@ -243,8 +243,6 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui) {
             if task(ui, Icon::Help, "Credits", "Credits", "The people and models who built PPT Editor.", true) {
                 let _ = app.run("app.about", json!({}));
             }
-            ui.hyperlink_to(crate::i18n::tr("Join our community on Discord"), deckcraft_engine::links::DISCORD);
-            ui.hyperlink_to(crate::i18n::tr("Source on GitHub"), deckcraft_engine::links::GITHUB);
         });
         ui.add_space(40.0);
         ui.allocate_ui_with_layout(vec2(340.0, ui.available_height()), egui::Layout::top_down(v_align), |ui| {

@@ -1,8 +1,8 @@
-//! Community and project links (shown in Help, About, the CLI and MCP).
+//! External community links disabled in standalone PPT Editor build.
 
-pub const DISCORD: &str = "https://discord.gg/artcraft";
-pub const WEBSITE: &str = "https://getartcraft.com/";
-pub const APPS: &str = "https://getartcraft.com/apps";
-pub const APP_PAGE: &str = "https://getartcraft.com/apps/deckcraft";
-pub const GITHUB: &str = "https://github.com/storytold/deckcraft";
-pub const ISSUES: &str = "https://github.com/storytold/deckcraft/issues";
+pub const DISCORD: &str = "";
+pub const WEBSITE: &str = "";
+pub const APPS: &str = "";
+pub const APP_PAGE: &str = "";
+pub const GITHUB: &str = "";
+pub const ISSUES: &str = "";

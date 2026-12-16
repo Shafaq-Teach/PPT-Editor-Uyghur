@@ -29,12 +29,6 @@ pub fn about(_app: &mut SlideApp, ui: &mut Ui) {
             ui.add_space(4.0);
             ui.label(egui::RichText::new("✍️ تەرجىمە ۋە تەھرىر: يۈكسەل تېخنىكا گۇرۇپپىسى").color(t.accent).font(theme::bold(12.0)));
         }
-        ui.add_space(6.0);
-        ui.hyperlink_to(crate::i18n::tr("Join our community on Discord"), deckcraft_engine::links::DISCORD);
-        ui.hyperlink_to("getartcraft.com/apps/deckcraft", deckcraft_engine::links::APP_PAGE);
-        ui.hyperlink_to(crate::i18n::tr("Source on GitHub"), deckcraft_engine::links::GITHUB);
-        ui.add_space(6.0);
-        ui.label(egui::RichText::new("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the PPT Editor contributors").size(11.0).color(t.text_faint));
     });
 }
 

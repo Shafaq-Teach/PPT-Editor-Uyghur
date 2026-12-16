@@ -3,6 +3,10 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,8 +16,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("PPT Editor Setup")]
 [assembly: AssemblyProduct("PPT Editor")]
-[assembly: AssemblyVersion("0.16.0.0")]
-[assembly: AssemblyFileVersion("0.16.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace PPTEditorSetup
 {
@@ -68,17 +72,6 @@ namespace PPTEditorSetup
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\PPTEditorUyghur", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\Applications\PPT Editor.exe", false);
 
-                if (!string.IsNullOrEmpty(installDir) && Directory.Exists(installDir))
-                {
-                    string cmd = "/c timeout /t 2 /nobreak >nul & rmdir /s /q \"" + installDir + "\"";
-                    Process.Start(new ProcessStartInfo("cmd.exe", cmd)
-                    {
-                        CreateNoWindow = true,
-                        UseShellExecute = false,
-                        WindowStyle = ProcessWindowStyle.Hidden
-                    });
-                }
-
                 System.Windows.Forms.MessageBox.Show(
                     "\u200FPPT Editor مۇۋەپپەقىيەتلىك ئۆچۈرۈلدى.",
                     "PPT Editor",
@@ -87,6 +80,17 @@ namespace PPTEditorSetup
                     System.Windows.Forms.MessageBoxDefaultButton.Button1,
                     System.Windows.Forms.MessageBoxOptions.RtlReading | System.Windows.Forms.MessageBoxOptions.RightAlign
                 );
+
+                if (!string.IsNullOrEmpty(installDir) && Directory.Exists(installDir))
+                {
+                    string cmd = "/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q \"" + installDir + "\"";
+                    Process.Start(new ProcessStartInfo("cmd.exe", cmd)
+                    {
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                        WindowStyle = ProcessWindowStyle.Hidden
+                    });
+                }
             }
             catch (Exception ex)
             {
@@ -301,7 +305,7 @@ namespace PPTEditorSetup
             });
             titleStack.Children.Add(new TextBlock
             {
-                Text = "ئۇيغۇرچە، ئەرەبچە ۋە ئىنگلىزچە كەسپىي تەقدىمات سىستېمىسى (نەشرى 0.16.0)",
+                Text = "ئۇيغۇرچە، ئەرەبچە ۋە ئىنگلىزچە كەسپىي تەقدىمات سىستېمىسى (نەشرى 1.0.0)",
                 FontSize = 12,
                 Foreground = new SolidColorBrush(TextMuted),
                 Margin = new Thickness(0, 4, 0, 0),
@@ -843,7 +847,18 @@ namespace PPTEditorSetup
             {
                 try
                 {
+                    // Close any running PPT Editor instances before overwriting binaries
+                    try
+                    {
+                        foreach (var proc in Process.GetProcessesByName("PPT Editor"))
+                        {
+                            try { proc.Kill(); proc.WaitForExit(3000); } catch { }
+                        }
+                    }
+                    catch { }
+
                     Directory.CreateDirectory(targetDir);
+                    string fullTargetRoot = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
                     var asm = Assembly.GetExecutingAssembly();
 
                     using (var payloadStream = asm.GetManifestResourceStream("PPT_EDITOR_PAYLOAD.zip"))
@@ -856,7 +871,7 @@ namespace PPTEditorSetup
                             foreach (var entry in archive.Entries)
                             {
                                 string destPath = Path.GetFullPath(Path.Combine(targetDir, entry.FullName));
-                                if (!destPath.StartsWith(Path.GetFullPath(targetDir), StringComparison.OrdinalIgnoreCase))
+                                if (!destPath.StartsWith(fullTargetRoot, StringComparison.OrdinalIgnoreCase))
                                     continue;
 
                                 if (string.IsNullOrEmpty(entry.Name))
@@ -883,15 +898,20 @@ namespace PPTEditorSetup
 
                     if (mkDesktop)
                     {
-                        string desktopLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PPT Editor.lnk");
-                        CreateShortcut(desktopLnk, mainExe, targetDir, iconPath, "PPT Editor — ئۇيغۇرچە تەقدىمات سىستېمىسى");
+                        string desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                        if (!string.IsNullOrEmpty(desktopDir))
+                        {
+                            Directory.CreateDirectory(desktopDir);
+                            string desktopLnk = Path.Combine(desktopDir, "PPT Editor.lnk");
+                            TryCreateShortcut(desktopLnk, mainExe, targetDir, iconPath, "PPT Editor");
+                        }
                     }
 
                     if (mkStart)
                     {
                         string startDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "PPT Editor");
                         Directory.CreateDirectory(startDir);
-                        CreateShortcut(Path.Combine(startDir, "PPT Editor.lnk"), mainExe, targetDir, iconPath, "PPT Editor");
+                        TryCreateShortcut(Path.Combine(startDir, "PPT Editor.lnk"), mainExe, targetDir, iconPath, "PPT Editor");
                     }
 
                     UpdateProgress(96, "Windows سىستېمىسىغا تىزىملىنىۋاتىدۇ…");
@@ -905,7 +925,8 @@ namespace PPTEditorSetup
                     if (mkStart)
                     {
                         string startDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "PPT Editor");
-                        CreateShortcut(Path.Combine(startDir, "PPT Editor نى ئۆچۈرۈش.lnk"), uninstallerPath, targetDir, iconPath, "Uninstall PPT Editor", "--uninstall");
+                        Directory.CreateDirectory(startDir);
+                        TryCreateShortcut(Path.Combine(startDir, "PPT Editor نى ئۆچۈرۈش.lnk"), uninstallerPath, targetDir, iconPath, "Uninstall PPT Editor", "--uninstall");
                     }
 
                     RegisterApp(targetDir, mainExe, uninstallerPath, regAssoc);
@@ -920,11 +941,15 @@ namespace PPTEditorSetup
                 }
                 catch (Exception ex)
                 {
+                    Exception rootEx = ex;
+                    while (rootEx.InnerException != null) rootEx = rootEx.InnerException;
+                    string errDetail = rootEx.Message;
+
                     Dispatcher.Invoke(() =>
                     {
                         isInstalling = false;
                         System.Windows.Forms.MessageBox.Show(
-                            "\u200Fقاچىلاش جەريانىدا خاتالىق يۈز بەردى:\n" + ex.Message,
+                            "\u200Fقاچىلاش جەريانىدا خاتالىق يۈز بەردى:\n" + errDetail,
                             "قاچىلاش خاتالىقى"
                         );
                         btnBack.Visibility = Visibility.Visible;
@@ -948,22 +973,71 @@ namespace PPTEditorSetup
             catch { }
         }
 
-        private static void CreateShortcut(string shortcutPath, string targetExe, string workingDir, string iconPath, string desc, string args = "")
+        [ComImport]
+        [Guid("00021401-0000-0000-C000-000000000046")]
+        private class ShellLinkCoClass { }
+
+        [ComImport]
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        [Guid("000214F9-0000-0000-C000-000000000046")]
+        private interface IShellLinkW
         {
-            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null) return;
-            object shell = Activator.CreateInstance(shellType);
-            object shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            Type scType = shortcut.GetType();
-            scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { targetExe });
-            scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { workingDir });
-            scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { iconPath + ",0" });
-            scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { desc });
-            if (!string.IsNullOrEmpty(args))
+            void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cchMaxPath, IntPtr pfd, int fFlags);
+            void GetIDList(out IntPtr ppidl);
+            void SetIDList(IntPtr pidl);
+            void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName, int cchMaxName);
+            void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+            void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir, int cchMaxPath);
+            void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs, int cchMaxPath);
+            void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+            void GetHotkey(out short pwHotkey);
+            void SetHotkey(short wHotkey);
+            void GetShowCmd(out int piShowCmd);
+            void SetShowCmd(int iShowCmd);
+            void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszIconPath, int cchIconPath, out int piIcon);
+            void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+            void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, int dwReserved);
+            void Resolve(IntPtr hwnd, int fFlags);
+            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+        }
+
+        private static void TryCreateShortcut(string shortcutPath, string targetExe, string workingDir, string iconPath, string desc, string args = "")
+        {
+            try
             {
-                scType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut, new object[] { args });
+                Exception staEx = null;
+                var t = new Thread(() =>
+                {
+                    try
+                    {
+                        var link = (IShellLinkW)new ShellLinkCoClass();
+                        link.SetPath(targetExe);
+                        link.SetWorkingDirectory(workingDir);
+                        link.SetIconLocation(iconPath, 0);
+                        link.SetDescription(desc);
+                        if (!string.IsNullOrEmpty(args))
+                        {
+                            link.SetArguments(args);
+                        }
+                        var file = (IPersistFile)link;
+                        file.Save(shortcutPath, false);
+                    }
+                    catch (Exception ex)
+                    {
+                        staEx = ex;
+                    }
+                });
+                t.SetApartmentState(ApartmentState.STA);
+                t.Start();
+                t.Join();
+                if (staEx != null)
+                {
+                    // Non-fatal: do not abort installation if a security policy blocks a single .lnk file
+                    Debug.WriteLine("Shortcut warning: " + staEx.Message);
+                }
             }
-            scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
+            catch { }
         }
 
         private static void RegisterApp(string installDir, string mainExe, string uninstallerPath, bool regAssoc)
@@ -976,7 +1050,7 @@ namespace PPTEditorSetup
             using (var u = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\PPTEditorUyghur"))
             {
                 u.SetValue("DisplayName", "PPT Editor");
-                u.SetValue("DisplayVersion", "0.16.0");
+                u.SetValue("DisplayVersion", "1.0.0");
                 u.SetValue("Publisher", "يۈكسەل تېخنىكا گۇرۇپپىسى");
                 u.SetValue("DisplayIcon", mainExe + ",0");
                 u.SetValue("InstallLocation", installDir);
