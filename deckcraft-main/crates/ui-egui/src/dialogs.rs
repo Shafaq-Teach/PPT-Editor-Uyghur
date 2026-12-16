@@ -318,6 +318,8 @@ fn inches_text(v: Option<&Value>) -> String {
 }
 
 pub mod credits;
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) mod updates_ui;
 #[cfg(test)]
 mod font_dialog_tests;
 

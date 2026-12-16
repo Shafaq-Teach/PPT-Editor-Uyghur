@@ -33,13 +33,18 @@ namespace PPTEditorSetup
             }
 
             string verifyDir = null;
+            bool autoUpdate = false;
             if (args.Length >= 2 && string.Equals(args[0], "--verify-ui", StringComparison.OrdinalIgnoreCase))
             {
                 verifyDir = args[1];
             }
+            else if (args.Length > 0 && string.Equals(args[0], "--auto-update", StringComparison.OrdinalIgnoreCase))
+            {
+                autoUpdate = true;
+            }
 
             var app = new Application();
-            app.Run(new SetupWindow(verifyDir));
+            app.Run(new SetupWindow(verifyDir, autoUpdate));
         }
 
         private static void RunUninstall()
@@ -191,6 +196,7 @@ namespace PPTEditorSetup
         private CheckBox chkLaunchNow;
 
         private readonly string verifyOutDir;
+        private readonly bool autoUpdateMode;
 
         private static string DefaultInstallPath()
         {
@@ -201,9 +207,28 @@ namespace PPTEditorSetup
             );
         }
 
-        public SetupWindow(string verifyDir = null)
+        private static string ExistingOrDefaultInstallPath()
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\PPTEditorUyghur"))
+                {
+                    string saved = k != null ? k.GetValue("InstallDir") as string : null;
+                    if (!string.IsNullOrWhiteSpace(saved)) return saved;
+                }
+            }
+            catch { }
+            return DefaultInstallPath();
+        }
+
+        public SetupWindow(string verifyDir = null, bool autoUpdate = false)
         {
             verifyOutDir = verifyDir;
+            autoUpdateMode = autoUpdate;
+            if (autoUpdateMode)
+            {
+                selectedInstallPath = ExistingOrDefaultInstallPath();
+            }
             Title = "\u200FPPT Editor قاچىلاش ئۇستىسى";
             Width = 700;
             Height = 500;
@@ -218,6 +243,10 @@ namespace PPTEditorSetup
 
             TrySetWindowIcon();
             BuildLayout();
+            if (autoUpdateMode)
+            {
+                step = 2; // Jump straight to installing progress
+            }
             RenderStep();
 
             if (!string.IsNullOrEmpty(verifyOutDir))
@@ -847,9 +876,14 @@ namespace PPTEditorSetup
             {
                 try
                 {
-                    // Close any running PPT Editor instances before overwriting binaries
+                    // Wait briefly or close any running PPT Editor instances before overwriting binaries
                     try
                     {
+                        for (int w = 0; w < 10; w++)
+                        {
+                            if (Process.GetProcessesByName("PPT Editor").Length == 0) break;
+                            Thread.Sleep(300);
+                        }
                         foreach (var proc in Process.GetProcessesByName("PPT Editor"))
                         {
                             try { proc.Kill(); proc.WaitForExit(3000); } catch { }
@@ -935,6 +969,15 @@ namespace PPTEditorSetup
                     Dispatcher.Invoke(() =>
                     {
                         isInstalling = false;
+                        if (autoUpdateMode)
+                        {
+                            if (File.Exists(mainExe))
+                            {
+                                Process.Start(new ProcessStartInfo(mainExe) { WorkingDirectory = targetDir, UseShellExecute = true });
+                            }
+                            Close();
+                            return;
+                        }
                         step = 3; // Step 4 / 4
                         RenderStep();
                     });

@@ -243,6 +243,9 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui) {
             if task(ui, Icon::Help, "Credits", "Credits", "The people and models who built PPT Editor.", true) {
                 let _ = app.run("app.about", json!({}));
             }
+            if task(ui, Icon::Sparkle, crate::i18n::tr("Check for Updates…"), crate::i18n::tr("Check for Updates…"), "GitHub (Shafaq-Teach/PPT-Editor-Uyghur)", true) {
+                let _ = app.run("app.checkUpdates", json!({}));
+            }
         });
         ui.add_space(40.0);
         ui.allocate_ui_with_layout(vec2(340.0, ui.available_height()), egui::Layout::top_down(v_align), |ui| {
